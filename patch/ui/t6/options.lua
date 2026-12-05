@@ -1,0 +1,460 @@
+require("T6.HardwareProfileLeftRightSelector")
+require("T6.HardwareProfileLeftRightSlider")
+require("T6.KeyBindSelector")
+require("T6.CategoryCarousel")
+require("T6.Menus.OptionsControls")
+require("T6.Menus.OptionsSettings")
+require("T6.Menus.SafeAreaMenu")
+require("T6.Menus.SystemInfoMenu")
+require("T6.AudioSettingsOptions")
+require("T6.BrightnessOptions")
+require("T6.ButtonLayoutOptions")
+require("T6.StickLayoutOptions")
+CoD.Options = {}
+CoD.Options.ButtonListWidth = 500
+CoD.Options.Width = 540
+CoD.Options.AdjustSFX = "cac_safearea"
+function CoD.Options.Back(f1_arg0, f1_arg1)
+	CoD.Options.UpdateWindowPosition()
+	Engine.Exec(f1_arg1.controller, "updategamerprofile")
+	Engine.SaveHardwareProfile()
+	Engine.ApplyHardwareProfileSettings()
+	if CoD.isSinglePlayer == true then
+		Engine.SendMenuResponse(f1_arg1.controller, "luisystem", "modal_stop")
+	end
+	f1_arg0:goBack(f1_arg1.controller)
+end
+function CoD.Options.CloseMenu(f2_arg0, f2_arg1)
+	CoD.Options.UpdateWindowPosition()
+	Engine.Exec(f2_arg1.controller, "updategamerprofile")
+	Engine.SaveHardwareProfile()
+	Engine.ApplyHardwareProfileSettings()
+	f2_arg0:close()
+end
+function CoD.Options.Close(f3_arg0)
+	Engine.Exec(f3_arg0:getOwner(), "updategamerprofile")
+	CoD.Menu.close(f3_arg0)
+end
+function CoD.Options.ApplyChanges(f4_arg0, f4_arg1)
+	CoD.Options.SetDvarChanges(f4_arg0)
+	Engine.Exec(f4_arg1.controller, "vid_restart")
+end
+function CoD.Options.OpenControls(f5_arg0, f5_arg1)
+	if f5_arg0:getParent() then
+		f5_arg0:openMenu("OptionsControlsMenu", f5_arg1.controller)
+		f5_arg0:close()
+	end
+end
+function CoD.Options.OpenSettings(f6_arg0, f6_arg1)
+	if f6_arg0:getParent() then
+		f6_arg0:openMenu("OptionsSettingsMenu", f6_arg1.controller)
+		f6_arg0:close()
+	end
+end
+function CoD.Options.OpenSystemInfo(f7_arg0, f7_arg1)
+	f7_arg0:saveState()
+	f7_arg0:openMenu("SystemInfo", f7_arg1.controller)
+	f7_arg0:close()
+end
+function CoD.Options.IsCommonLoaded(f8_arg0, f8_arg1)
+	if Engine.IsCommonLoaded() then
+		f8_arg0.timer:close()
+		f8_arg0.spinner:close()
+		f8_arg0.message:close()
+		CoD.Options.AddOptionCategories(f8_arg0)
+	end
+end
+function CoD.Options.SupportsSubtitles()
+	local f9_local0 = Dvar.loc_language:get()
+	if f9_local0 == CoD.LANGUAGE_ENGLISH or f9_local0 == CoD.LANGUAGE_BRITISH or f9_local0 == CoD.LANGUAGE_POLISH or f9_local0 == CoD.LANGUAGE_JAPANESE or f9_local0 == CoD.LANGUAGE_FULLJAPANESE then
+		return true
+	end
+	return false
+end
+function CoD.Options.SupportsMatureContent()
+	local f10_local0 = Dvar.loc_language:get()
+	if f10_local0 == CoD.LANGUAGE_ENGLISH then
+		return true
+	end
+	return false
+end
+function CoD.Options.Button_EnumProfile_SelectionChanged(f11_arg0)
+	Engine.SetProfileVar(f11_arg0.parentSelectorButton.m_currentController, f11_arg0.parentSelectorButton.m_profileVarName, f11_arg0.value)
+	f11_arg0.parentSelectorButton.hintText = f11_arg0.extraParams.associatedHintText
+	local f11_local0 = f11_arg0.parentSelectorButton:getParent()
+	if f11_local0 ~= nil and f11_local0.hintText ~= nil then
+		f11_local0.hintText:updateText(f11_arg0.parentSelectorButton.hintText)
+	end
+end
+function CoD.Options.Button_AddChoices(f12_arg0)
+	if f12_arg0.strings == nil or #f12_arg0.strings == 0 then
+		return
+	end
+	for f12_local3 = 1, #f12_arg0.strings do
+		f12_arg0:addChoice(f12_arg0.strings[f12_local3], f12_arg0.values[f12_local3])
+	end
+end
+function CoD.Options.Button_AddChoices_EnabledOrDisabled(f13_arg0)
+	f13_arg0.strings = {
+		Engine.Localize("MENU_DISABLED_CAPS"),
+		Engine.Localize("MENU_ENABLED_CAPS")
+	}
+	f13_arg0.values = {
+		0,
+		1
+	}
+	CoD.Options.Button_AddChoices(f13_arg0)
+end
+function CoD.Options.Button_AddChoices_OnOrOff(f14_arg0)
+	f14_arg0.strings = {
+		Engine.Localize("MENU_OFF_CAPS"),
+		Engine.Localize("MENU_ON_CAPS")
+	}
+	f14_arg0.values = {
+		0,
+		1
+	}
+	CoD.Options.Button_AddChoices(f14_arg0)
+end
+function CoD.Options.Button_AddChoices_YesOrNo(f15_arg0)
+	f15_arg0.strings = {
+		Engine.Localize("MENU_NO_CAPS"),
+		Engine.Localize("MENU_YES_CAPS")
+	}
+	f15_arg0.values = {
+		0,
+		1
+	}
+	CoD.Options.Button_AddChoices(f15_arg0)
+end
+function CoD.Options.AddHardwareProfileLeftRightSelector(f16_arg0, f16_arg1, f16_arg2, f16_arg3, f16_arg4, f16_arg5)
+	local f16_local0 = {
+		leftAnchor = true,
+		rightAnchor = true,
+		left = 0,
+		right = 0,
+		topAnchor = true,
+		bottomAnchor = false,
+		top = 0,
+		bottom = CoD.CoD9Button.Height
+	}
+	local f16_local1 = CoD.HardwareProfileLeftRightSelector.new(f16_arg1, f16_arg2, f16_arg4, f16_local0)
+	f16_local1.hintText = f16_arg3
+	f16_local1:setPriority(f16_arg5)
+	CoD.ButtonList.AssociateHintTextListenerToButton(f16_local1)
+	f16_arg0.m_selectors[f16_arg2] = f16_local1
+	f16_arg0:addElement(f16_local1)
+	return f16_local1
+end
+function CoD.Options.AddHardwareProfileLeftRightSlider(f17_arg0, f17_arg1, f17_arg2, f17_arg3, f17_arg4, f17_arg5, f17_arg6, f17_arg7)
+	local f17_local0 = {
+		leftAnchor = true,
+		rightAnchor = true,
+		left = 0,
+		right = 0,
+		topAnchor = true,
+		bottomAnchor = false,
+		top = 0,
+		bottom = CoD.CoD9Button.Height
+	}
+	local f17_local1 = CoD.HardwareProfileLeftRightSlider.new(f17_arg1, f17_arg2, f17_arg3, f17_arg4, f17_arg6, f17_local0)
+	f17_local1.hintText = f17_arg5
+	f17_local1:setPriority(f17_arg7)
+	CoD.ButtonList.AssociateHintTextListenerToButton(f17_local1)
+	f17_arg0.m_selectors[f17_arg2] = f17_local1
+	f17_arg0:addElement(f17_local1)
+	return f17_local1
+end
+function CoD.Options.AddLeftRightSelector(f18_arg0, f18_arg1, f18_arg2, f18_arg3, f18_arg4, f18_arg5)
+	local f18_local0 = {
+		leftAnchor = true,
+		rightAnchor = true,
+		left = 0,
+		right = 0,
+		topAnchor = true,
+		bottomAnchor = false,
+		top = 0,
+		bottom = CoD.CoD9Button.Height
+	}
+	local f18_local1 = CoD.LeftRightSelector.new(f18_arg1, f18_arg2, f18_arg4, f18_local0)
+	f18_local1.hintText = f18_arg3
+	f18_local1:setPriority(f18_arg5)
+	CoD.ButtonList.AssociateHintTextListenerToButton(f18_local1)
+	f18_arg0:addElement(f18_local1)
+	return f18_local1
+end
+function CoD.Options.AddVoiceMeter(f19_arg0, f19_arg1, f19_arg2, f19_arg3)
+	local f19_local0 = {
+		leftAnchor = true,
+		rightAnchor = true,
+		left = 0,
+		right = 0,
+		topAnchor = true,
+		bottomAnchor = false,
+		top = 0,
+		bottom = CoD.CoD9Button.Height
+	}
+	local f19_local1 = CoD.OptionElement.new(f19_arg1, nil, f19_local0)
+	f19_local1.id = "VoiceMeter"
+	f19_local1.hintText = f19_arg2
+	CoD.ButtonList.AssociateHintTextListenerToButton(f19_local1)
+	local f19_local2 = LUI.UIElement.new()
+	f19_local2:setLeftRight(true, false, 0, 300)
+	f19_local2:setTopBottom(true, true, 0, 0)
+	f19_local2:setupVoiceMeter(20)
+	f19_local1.horizontalList:addElement(f19_local2)
+	f19_arg0:addElement(f19_local1)
+end
+function CoD.Options.AddApplyPrompt(f20_arg0)
+	if f20_arg0.applyPrompt == nil then
+		f20_arg0.applyPrompt = CoD.ButtonPrompt.new("alt1", Engine.Localize("MENU_APPLY_CAPS"), f20_arg0, "open_apply_popup", false, nil, false, nil, "F")
+	end
+	f20_arg0:addRightButtonPrompt(f20_arg0.applyPrompt)
+end
+function CoD.Options.AddResetPrompt(f21_arg0)
+	if f21_arg0.resetPrompt == nil then
+		f21_arg0.resetPrompt = CoD.ButtonPrompt.new("alt2", Engine.Localize("MENU_RESET_TO_DEFAULT"), f21_arg0, "open_default_popup", false, nil, false, nil, "R")
+	end
+	f21_arg0:addRightButtonPrompt(f21_arg0.resetPrompt)
+end
+function CoD.Options.RegisterSocialEventHandlers(f22_arg0)
+	f22_arg0:registerEventHandler("check_for_youtube_account", CoD.Options.CheckForYouTubeAccount)
+	f22_arg0:registerEventHandler("youtube_connect_complete", CoD.Options.YouTubeConnectComplete)
+	f22_arg0:registerEventHandler("check_for_twitter_account", CoD.Options.CheckForTwitterAccount)
+	f22_arg0:registerEventHandler("twitter_connect_complete", CoD.Options.TwitterConnectComplete)
+	f22_arg0:registerEventHandler("twitch_connect_complete", CoD.Options.TwitchConnectComplete)
+end
+function CoD.Options.AddYouTubeButton(f23_arg0, f23_arg1)
+	f23_arg0.youtubeAccountButton = f23_arg0.buttonList:addButton(Engine.Localize("MENU_LINK_TO_YOUTUBE_CAPS"), Engine.Localize("MENU_LINK_YOUTUBE_DESC"))
+	CoD.Options.UpdateYouTubeButtonText(f23_arg0.youtubeAccountButton, f23_arg1)
+	f23_arg0.youtubeAccountButton:setActionEventName("youtube_connect")
+end
+function CoD.Options.UpdateYouTubeButtonText(f24_arg0, f24_arg1)
+	if not Engine.IsYouTubeAccountRegistered(f24_arg1) then
+		f24_arg0:setLabel(Engine.Localize("MENU_LINK_TO_YOUTUBE_CAPS"))
+	else
+		f24_arg0:setLabel(Engine.Localize("MENU_UNLINK_FROM_YOUTUBE_CAPS"))
+	end
+	if CoD.isZombie and f24_arg0.brackets then
+		f24_arg0.brackets:setAlpha(0)
+	end
+end
+function CoD.Options.CheckForYouTubeAccount(f25_arg0, f25_arg1)
+	if not Engine.IsYouTubeAccountChecked(f25_arg1.controller) then
+		return
+	end
+	CoD.Options.AddYouTubeButton(f25_arg0, f25_arg1.controller)
+	f25_arg0.youtubeCheckTimer:close()
+	f25_arg0.youtubeCheckTimer = nil
+end
+function CoD.Options.OpenYouTubeConnect(f26_arg0, f26_arg1)
+	if not Engine.IsYouTubeAccountChecked(controller) or not Engine.IsYouTubeAccountRegistered(controller) then
+		f26_arg0:openPopup("YouTube_Connect", f26_arg1.controller)
+	else
+		f26_arg0:openPopup("YouTube_UnRegister", f26_arg1.controller)
+	end
+end
+function CoD.Options.YouTubeConnectComplete(f27_arg0, f27_arg1)
+	CoD.Options.UpdateYouTubeButtonText(f27_arg0.youtubeAccountButton, f27_arg1.controller)
+end
+function CoD.Options.AddTwitterButton(f28_arg0, f28_arg1)
+	f28_arg0.twitterAccountButton = f28_arg0.buttonList:addButton(Engine.Localize("MENU_LINK_TO_TWITTER_CAPS"), Engine.Localize("MENU_LINK_TWITTER_DESC"))
+	CoD.Options.UpdateTwitterButtonText(f28_arg0.twitterAccountButton, f28_arg1)
+	f28_arg0.twitterAccountButton:setActionEventName("twitter_connect")
+end
+function CoD.Options.UpdateTwitterButtonText(f29_arg0, f29_arg1)
+	if not Engine.IsTwitterAccountRegistered(f29_arg1) then
+		f29_arg0.label:setText(Engine.Localize("MENU_LINK_TO_TWITTER_CAPS"))
+	else
+		f29_arg0.label:setText(Engine.Localize("MENU_UNLINK_FROM_TWITTER_CAPS"))
+	end
+end
+function CoD.Options.CheckForTwitterAccount(f30_arg0, f30_arg1)
+	if not Engine.IsTwitterAccountChecked(f30_arg1.controller) then
+		return
+	end
+	CoD.Options.AddTwitterButton(f30_arg0, f30_arg1.controller)
+	f30_arg0.twitterCheckTimer:close()
+	f30_arg0.twitterCheckTimer = nil
+end
+function CoD.Options.OpenTwitterConnect(f31_arg0, f31_arg1)
+	if not Engine.IsTwitterAccountChecked(f31_arg1.controller) or not Engine.IsTwitterAccountRegistered(f31_arg1.controller) then
+		f31_arg0:openPopup("Twitter_Connect", f31_arg1.controller)
+	else
+		f31_arg0:openPopup("Twitter_UnRegister", f31_arg1.controller)
+	end
+end
+function CoD.Options.TwitterConnectComplete(f32_arg0, f32_arg1)
+	CoD.Options.UpdateTwitterButtonText(f32_arg0.twitterAccountButton, f32_arg1.controller)
+end
+function CoD.Options.AddTwitchButton(f33_arg0, f33_arg1)
+	if CoD.Twitch.IsRegistered(f33_arg1) then
+		f33_arg0.twitchAccountButton = f33_arg0.buttonList:addButton(Engine.Localize("MENU_UNLINK_FROM_TWITCH_CAPS"), Engine.Localize("MENU_LINK_TWITCH_DESC"))
+		f33_arg0.twitchAccountButton:setActionEventName("twitch_connect")
+	end
+end
+function CoD.Options.OpenTwitchConnect(f34_arg0, f34_arg1)
+	if CoD.Twitch.IsRegistered(f34_arg1.controller) then
+		f34_arg0:openPopup("Twitch_UnRegister", f34_arg1.controller)
+	end
+end
+function CoD.Options.TwitchConnectComplete(f35_arg0, f35_arg1)
+	if f35_arg0.twitchAccountButton then
+		f35_arg0.twitchAccountButton:close()
+		f35_arg0.buttonList:processEvent({
+			name = "gain_focus",
+			controller = f35_arg1.controller
+		})
+	end
+end
+function CoD.Options.UpdateWindowPosition()
+	Engine.SetHardwareProfileValue("vid_xpos", Dvar.vid_xpos:get())
+	Engine.SetHardwareProfileValue("vid_ypos", Dvar.vid_ypos:get())
+	Engine.SetHardwareProfileValue("sd_xa2_device_guid", UIExpression.DvarString(nil, "sd_xa2_device_guid"))
+end
+function CoD.Options.BumperControlOverride(f37_arg0, f37_arg1)
+	if LUI.UIElement.handleGamepadButton(f37_arg0, f37_arg1) == true then
+		return true
+	end
+	local f37_local0
+	if f37_arg1.down == true then
+		if f37_arg1.button == "shoulderr" then
+			f37_local0 = 1
+		elseif f37_arg1.button == "shoulderl" then
+			f37_local0 = -1
+		end
+	end
+	if f37_local0 ~= nil and f37_arg0.m_currentItem ~= nil then
+		f37_arg0:scrollToItem(f37_arg0.m_currentItem + f37_local0, f37_arg0.m_scrollTime)
+	end
+end
+function CoD.Options.SetupTabManager(f38_arg0, f38_arg1)
+	local f38_local0 = CoD.Menu.TitleHeight + CoD.MFTabManager.TabHeight + 15
+	local f38_local1 = CoD.ButtonPrompt.Height
+	local f38_local2 = LUI.UIElement.new()
+	f38_local2:setLeftRight(true, true, 0, 0)
+	f38_local2:setTopBottom(true, true, f38_local0, -f38_local1)
+	f38_arg0:addElement(f38_local2)
+	local f38_local3 = CoD.Menu.TitleHeight + 15
+	local f38_local4 = CoD.MFTabManager.new(f38_local2, nil, nil, CoD.BOIIOrange)
+	if f38_arg1 then
+		f38_local4:setLeftRight(false, false, -f38_arg1 / 2, f38_arg1 / 2)
+	else
+		f38_local4:setLeftRight(true, true, 0, 0)
+	end
+	f38_local4:setTopBottom(true, false, f38_local3, f38_local3 + CoD.MFTabManager.TabHeight)
+	f38_local4:setTabAlignment(LUI.Alignment.Center)
+	f38_local4:setTabSpacing(20)
+	f38_arg0.tabManager = f38_local4
+	f38_arg0:addElement(f38_local4)
+	return f38_local4
+end
+function CoD.Options.CreateButtonList()
+	local f39_local0 = CoD.Options.ButtonListWidth
+	local f39_local1 = 20
+	local f39_local2 = CoD.ButtonList.new()
+	if CoD.isSinglePlayer then
+		f39_local2:setLeftRight(false, false, -f39_local0 / 2, f39_local0 / 2)
+		f39_local2:setTopBottom(true, true, f39_local1, 0)
+	else
+		f39_local2:setLeftRight(true, false, 0, f39_local0)
+		f39_local2:setTopBottom(true, true, f39_local1, 0)
+		f39_local2.hintText:setLeftRight(true, false, 0, 800)
+	end
+	f39_local2.addHardwareProfileLeftRightSelector = CoD.Options.AddHardwareProfileLeftRightSelector
+	f39_local2.addHardwareProfileLeftRightSlider = CoD.Options.AddHardwareProfileLeftRightSlider
+	f39_local2.addLeftRightSelector = CoD.Options.AddLeftRightSelector
+	f39_local2.addVoiceMeter = CoD.Options.AddVoiceMeter
+	f39_local2.m_selectors = {}
+	return f39_local2
+end
+function CoD.Options.AddOptionCategories(f40_arg0)
+	if UIExpression.IsInGame() == 0 then
+		f40_arg0.systemInfoButton = CoD.ButtonPrompt.new("select", Engine.Localize("MENU_SYSTEM_INFO_CAPS"), f40_arg0, "open_system_info", nil, nil, nil, nil, "S")
+		f40_arg0:addRightButtonPrompt(f40_arg0.systemInfoButton)
+	end
+	local f40_local0
+	local f40_local1
+	local f40_local2 = CoD.ButtonList.new()
+	if UIExpression.IsInGame() == 0 then
+		local f40_local3 = 50
+		local f40_local4 = 30
+		local f40_local5 = 300
+		local f40_local6 = 2 * (f40_local3 + f40_local4) - f40_local4
+		f40_local2:setLeftRight(false, false, -f40_local5 / 2, f40_local5 / 2)
+		f40_local2:setTopBottom(false, false, -f40_local6 / 2, f40_local6 / 2 + 100)
+		f40_local2:setSpacing(f40_local4)
+		f40_local0 = f40_local2:addNavButton(Engine.Localize("MENU_SETTINGS_CAPS"), "open_settings")
+		f40_local1 = f40_local2:addNavButton(Engine.Localize("MENU_CONTROLS_CAPS"), "open_controls")
+		if not CoD.isSinglePlayer then
+			f40_local0.brackets:close()
+			f40_local1.brackets:close()
+		end
+	else
+		if CoD.isSinglePlayer then
+			f40_local2:setLeftRight(false, false, -CoD.ObjectiveInfoMenu.ElementWidth - CoD.ObjectiveInfoMenu.ElementSpacing / 2, -CoD.ObjectiveInfoMenu.ElementSpacing / 2)
+			f40_local2:setTopBottom(true, true, CoD.ObjectiveInfoMenu.Pause_ButtonsTopAnchor, 0)
+		else
+			f40_local2:setLeftRight(true, false, 0, CoD.ButtonList.DefaultWidth)
+			f40_local2:setTopBottom(true, true, CoD.Menu.TitleHeight + 50, 0)
+		end
+		if not CoD.isMultiplayer then
+			f40_local2:setButtonBackingAnimationState({
+				leftAnchor = true,
+				rightAnchor = true,
+				left = -5,
+				right = 0,
+				topAnchor = true,
+				bottomAnchor = true,
+				top = 0,
+				bottom = 0,
+				material = RegisterMaterial("menu_mp_small_row")
+			})
+		end
+		f40_local0 = f40_local2:addButton(Engine.Localize("MENU_SETTINGS_CAPS"))
+		f40_local0:setActionEventName("open_settings")
+		f40_local1 = f40_local2:addButton(Engine.Localize("MENU_CONTROLS_CAPS"))
+		f40_local1:setActionEventName("open_controls")
+	end
+	f40_arg0:addElement(f40_local2)
+	f40_local0:processEvent({
+		name = "gain_focus"
+	})
+	if CoD.isSinglePlayer == true and Engine.IsMenuLevel() == true then
+		f40_arg0:setPreviousMenu("CampaignMenu")
+	end
+	Engine.SyncHardwareProfileWithDvars()
+end
+LUI.createMenu.OptionsMenu = function (f41_arg0)
+	local f41_local0
+	if UIExpression.IsInGame() == 1 then
+		f41_local0 = CoD.InGameMenu.New("OptionsMenu", f41_arg0, Engine.Localize("MENU_OPTIONS_CAPS"))
+		if CoD.isSinglePlayer == true then
+			f41_local0:setPreviousMenu("ObjectiveInfoMenu")
+		elseif UIExpression.IsDemoPlaying(f41_arg0) ~= 0 then
+			f41_local0:setPreviousMenu("Demo_InGame")
+		else
+			f41_local0:setPreviousMenu("class")
+		end
+	else
+		f41_local0 = CoD.Menu.New("OptionsMenu")
+		f41_local0.anyControllerAllowed = true
+		f41_local0:addTitle(Engine.Localize("MENU_OPTIONS_CAPS"), LUI.Alignment.Center)
+		if CoD.isSinglePlayer == false then
+			f41_local0:addLargePopupBackground()
+		end
+	end
+	if CoD.isSinglePlayer == true then
+		Engine.SendMenuResponse(f41_arg0, "luisystem", "modal_start")
+	end
+	f41_local0:registerEventHandler("button_prompt_back", CoD.Options.Back)
+	f41_local0:registerEventHandler("apply_changes", CoD.Options.ApplyChanges)
+	f41_local0:registerEventHandler("open_controls", CoD.Options.OpenControls)
+	f41_local0:registerEventHandler("open_settings", CoD.Options.OpenSettings)
+	f41_local0:registerEventHandler("open_system_info", CoD.Options.OpenSystemInfo)
+	f41_local0:registerEventHandler("is_common_loaded", CoD.Options.IsCommonLoaded)
+	f41_local0:addSelectButton()
+	f41_local0:addBackButton()
+	CoD.Options.AddOptionCategories(f41_local0)
+	return f41_local0
+end
